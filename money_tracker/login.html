@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login – Money Tracker</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #080e1a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .box {
+            background: #111f38;
+            padding: 30px;
+            border-radius: 15px;
+            width: 300px;
+        }
+
+        input,
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            background: #6366f1;
+            color: white;
+            cursor: pointer;
+        }
+
+        a {
+            color: #818cf8;
+            font-size: 0.9rem;
+            display: block;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        #msg {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #f87171;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="box">
+        <h2>🔐 Login</h2>
+
+        <input id="email" placeholder="Email">
+        <input id="password" type="password" placeholder="Password">
+
+        <button onclick="login()">Login</button>
+
+        <a href="register.html">Belum punya akun? Register</a>
+
+        <div id="msg"></div>
+    </div>
+
+    <script src="auth.js"></script>
+</body>
+
+</html>

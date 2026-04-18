@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah Transaksi – Money Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #080e1a;
+      --card:    #111f38;
+      --border:  rgba(99,102,241,0.18);
+      --accent:  #6366f1;
+      --text:    #e2e8f0;
+      --muted:   #94a3b8;
+      --green:   #22c55e;
+      --red:     #f87171;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(15,30,53,0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
+    .btn-back {
+      background: rgba(99,102,241,0.12);
+      color: #818cf8;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      text-decoration: none;
+    }
+    .btn-back:hover { background: rgba(99,102,241,0.22); }
+    .nav-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .btn-logout {
+      background: rgba(248,113,113,0.1);
+      color: var(--red);
+      border: 1px solid rgba(248,113,113,0.22);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-logout:hover { background: rgba(248,113,113,0.2); }
+
+    /* MAIN */
+    main {
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 36px 20px;
+    }
+
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+    .section-title span { color: #818cf8; }
+
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+    }
+
+    .field { margin-bottom: 18px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px 13px;
+      background: #0d1a2e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input:focus,
+    .field select:focus { border-color: var(--accent); }
+    .field select option { background: #0d1a2e; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 12px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 11px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .btn-submit:hover { background: #5254d4; transform: translateY(-1px); }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #22c55e;
+      color: white;
+      padding: 10px 24px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="dashboard.html" class="btn-back">← Dashboard</a>
+    <span class="nav-title">💳 Tambah Transaksi</span>
+  </div>
+  <button class="btn-logout" onclick="logout()">Logout</button>
+</nav>
+
+<main>
+  <div class="form-card">
+
+    <div class="field">
+      <label for="title">Judul Transaksi</label>
+      <input id="title" placeholder="Contoh: Beli makan siang">
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="amount">Nominal (Rp)</label>
+        <input id="amount" type="number" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="date">Tanggal</label>
+        <input id="date" type="date">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="type">Jenis</label>
+        <select id="type">
+          <option value="income">Pemasukan</option>
+          <option value="expense">Pengeluaran</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="category">Kategori</label>
+        <select id="category">
+          <option value="">– Pilih Kategori –</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="desc">Deskripsi (opsional)</label>
+      <input id="desc" placeholder="Tambahkan catatan...">
+    </div>
+
+    <button class="btn-submit" onclick="addTransaction()">💾 Simpan Transaksi</button>
+  </div>
+</main>
+
+<div id="toast">✓ Transaksi berhasil disimpan!</div>
+
+<script>
+  const { createClient } = supabase;
+  const db = createClient(
+    "https://iiubaxgnnpcpunykscsi.supabase.co",
+    "sb_publishable_XNzdhZUTx59LtGOAH3wKzA_CFbPcxfo"
+  );
+
+  let user = null;
+
+  // Cek session
+  (async () => {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) {
+      window.location.href = 'index.html';
+      return;
+    }
+    user = session.user;
+    loadCategories();
+    // Set default date ke hari ini
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+  })();
+
+  async function loadCategories() {
+    const { data } = await db.from('categories')
+      .select('*')
+      .eq('user_id', user.id);
+
+    const sel = document.getElementById('category');
+    sel.innerHTML = '<option value="">– Pilih Kategori –</option>';
+    if (data) {
+      data.forEach(c => {
+        sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      });
+    }
+  }
+
+  async function addTransaction() {
+    const title       = document.getElementById('title').value.trim();
+    const amount      = Number(document.getElementById('amount').value);
+    const type        = document.getElementById('type').value;
+    const category_id = document.getElementById('category').value || null;
+    const date        = document.getElementById('date').value;
+    const description = document.getElementById('desc').value.trim();
+
+    if (!title)  return alert('Judul wajib diisi!');
+    if (!amount) return alert('Nominal wajib diisi!');
+    if (!date)   return alert('Tanggal wajib diisi!');
+
+    const { error } = await db.from('transactions').insert([{
+      title, amount, type, category_id, date, description, user_id: user.id
+    }]);
+
+    if (error) { alert('Gagal menyimpan: ' + error.message); return; }
+
+    // Reset form, tapi simpan tanggal & jenis
+    document.getElementById('title').value  = '';
+    document.getElementById('amount').value = '';
+    document.getElementById('desc').value   = '';
+
+    showToast();
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  async function logout() {
+    await db.auth.signOut();
+    window.location.href = 'index.html';
+  }
+</script>
+
+</body>
+</html>

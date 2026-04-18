@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – Money Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: #080e1a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .login-box {
+      background: #111f38;
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 20px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #818cf8, #6366f1);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin-bottom: 32px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      background: #0f172a;
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #6366f1;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    button {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-login {
+      background: #6366f1;
+      color: white;
+    }
+
+    .btn-login:hover {
+      background: #5254d4;
+      transform: translateY(-1px);
+    }
+
+    .btn-register {
+      background: rgba(99, 102, 241, 0.1);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+
+    .btn-register:hover {
+      background: rgba(99, 102, 241, 0.2);
+    }
+
+    #msg {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #f87171;
+      min-height: 20px;
+      text-align: center;
+    }
+
+    #msg.success {
+      color: #22c55e;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-box">
+    <div class="brand">💰 Money Tracker</div>
+    <div class="subtitle">Kelola keuangan kamu dengan mudah</div>
+
+    <label for="email">Email</label>
+    <input id="email" type="email" placeholder="contoh@email.com">
+
+    <label for="password">Password</label>
+    <input id="password" type="password" placeholder="Minimal 6 karakter">
+
+    <div class="btn-group">
+      <button class="btn-login" onclick="login()">Login</button>
+      <button class="btn-register" onclick="register()">Register</button>
+    </div>
+
+    <div id="msg"></div>
+  </div>
+
+  <script>
+
+
+    const db = createClient(
+      "https://iiubaxgnnpcpunykscsi.supabase.co",
+      "sb_publishable_XNzdhZUTx59LtGOAH3wKzA_CFbPcxfo"
+    );
+
+    // Jika sudah login, langsung ke dashboard
+    (async () => {
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        window.location.href = 'dashboard.html';
+      }
+    })();
+
+    function setMsg(text, isSuccess = false) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.className = isSuccess ? 'success' : '';
+    }
+
+    async function login() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email || !password) return setMsg('Email dan password wajib diisi.');
+
+      setMsg('Memproses...');
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        setMsg('Login gagal: ' + error.message);
+        return;
+      }
+      window.location.href = 'dashboard.html';
+    }
+
+    async function register() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email || !password) return setMsg('Email dan password wajib diisi.');
+      if (password.length < 6) return setMsg('Password minimal 6 karakter.'); setMsg('Mendaftarkan...'); const { error
+      } = await db.auth.signUp({ email, password }); if (error) {
+        setMsg('Register gagal: ' + error.message);
+        return;
+      }
+      setMsg(' Register berhasil! Cek email untuk verifikasi.', true);
+    } </script>
+
+</body>
+
+</html>

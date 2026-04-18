@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Kategori – Money Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:     #080e1a;
+      --card:   #111f38;
+      --card2:  #0d1a2e;
+      --border: rgba(52,211,153,0.15);
+      --accent: #34d399;
+      --accent2:#10b981;
+      --indigo: #6366f1;
+      --text:   #e2e8f0;
+      --muted:  #94a3b8;
+      --red:    #f87171;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(13,26,46,0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(99,102,241,0.1);
+      color: #818cf8;
+      border: 1px solid rgba(99,102,241,0.2);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .btn-back:hover { background: rgba(99,102,241,0.2); }
+    .nav-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .btn-logout {
+      background: rgba(248,113,113,0.1);
+      color: var(--red);
+      border: 1px solid rgba(248,113,113,0.2);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-logout:hover { background: rgba(248,113,113,0.2); }
+
+    /* ── MAIN ── */
+    main {
+      flex: 1;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 36px 20px;
+      width: 100%;
+    }
+
+    /* ── ADD CARD ── */
+    .add-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      margin-bottom: 32px;
+    }
+    .add-card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 11px 14px;
+      background: var(--card2);
+      border: 1px solid rgba(52,211,153,0.2);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-row input:focus { border-color: var(--accent); }
+    .input-row input::placeholder { color: var(--muted); }
+    .btn-add {
+      padding: 11px 20px;
+      background: var(--accent);
+      color: #042210;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-add:hover { background: var(--accent2); transform: translateY(-1px); }
+
+    /* ── LIST ── */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .list-header h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .badge {
+      background: rgba(52,211,153,0.12);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(52,211,153,0.2);
+    }
+
+    #list { display: flex; flex-direction: column; gap: 10px; }
+
+    .cat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      animation: slideIn 0.25s ease both;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .cat-item:hover { border-color: rgba(52,211,153,0.35); transform: translateX(3px); }
+
+    .cat-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cat-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      box-shadow: 0 0 8px rgba(52,211,153,0.5);
+    }
+    .cat-name {
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .btn-del {
+      background: rgba(248,113,113,0.08);
+      color: var(--red);
+      border: 1px solid rgba(248,113,113,0.15);
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-del:hover { background: rgba(248,113,113,0.18); transform: scale(1.05); }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 2.8rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #22c55e;
+      color: white;
+      padding: 10px 24px;
+      border-radius: 30px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .add-card { animation: fadeUp 0.4s ease both; }
+    .list-header { animation: fadeUp 0.4s 0.1s ease both; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="dashboard.html" class="btn-back">← Dashboard</a>
+    <span class="nav-title">📂 Kelola Kategori</span>
+  </div>
+  <button class="btn-logout" onclick="logout()">Logout</button>
+</nav>
+
+<main>
+
+  <!-- Form Tambah -->
+  <div class="add-card">
+    <h2>✦ Tambah Kategori Baru</h2>
+    <div class="input-row">
+      <input id="catName" placeholder="Nama kategori, misal: Makan, Transport...">
+      <button class="btn-add" onclick="addCategory()">+ Tambah</button>
+    </div>
+  </div>
+
+  <!-- Daftar Kategori -->
+  <div class="list-header">
+    <h3>Kategori Kamu</h3>
+    <span class="badge" id="countBadge">0 kategori</span>
+  </div>
+
+  <div id="list"></div>
+
+</main>
+
+<div id="toast">✓ Berhasil!</div>
+
+<script>
+  const { createClient } = supabase;
+  const db = createClient(
+    "https://iiubaxgnnpcpunykscsi.supabase.co",
+    "sb_publishable_XNzdhZUTx59LtGOAH3wKzA_CFbPcxfo"
+  );
+
+  let user = null;
+
+  (async () => {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { window.location.href = 'index.html'; return; }
+    user = session.user;
+    loadCategories();
+  })();
+
+  async function addCategory() {
+    const name = document.getElementById('catName').value.trim();
+    if (!name) return;
+
+    const btn = document.querySelector('.btn-add');
+    btn.textContent = '...';
+    btn.disabled = true;
+
+    const { error } = await db.from('categories').insert([{ name, user_id: user.id }]);
+    btn.textContent = '+ Tambah';
+    btn.disabled = false;
+
+    if (error) { alert('Error: ' + error.message); return; }
+    document.getElementById('catName').value = '';
+    showToast('✓ Kategori ditambahkan!');
+    loadCategories();
+  }
+
+  async function loadCategories() {
+    const { data } = await db.from('categories').select('*').eq('user_id', user.id).order('name');
+    const list = document.getElementById('list');
+    const badge = document.getElementById('countBadge');
+
+    if (!data || data.length === 0) {
+      badge.textContent = '0 kategori';
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">📂</div>
+          <p>Belum ada kategori.<br>Tambahkan kategori pertamamu!</p>
+        </div>`;
+      return;
+    }
+
+    badge.textContent = data.length + ' kategori';
+    list.innerHTML = data.map(c => `
+      <div class="cat-item">
+        <div class="cat-left">
+          <div class="cat-dot"></div>
+          <span class="cat-name">${c.name}</span>
+        </div>
+        <button class="btn-del" onclick="deleteCat('${c.id}')">Hapus</button>
+      </div>
+    `).join('');
+  }
+
+  async function deleteCat(id) {
+    if (!confirm('Hapus kategori ini?')) return;
+    await db.from('categories').delete().eq('id', id);
+    showToast('✓ Kategori dihapus');
+    loadCategories();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // Enter key to add
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('catName').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addCategory();
+    });
+  });
+
+  async function logout() {
+    await db.auth.signOut();
+    window.location.href = 'index.html';
+  }
+</script>
+
+</body>
+</html>

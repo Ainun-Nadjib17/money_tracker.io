@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – Money Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #080e1a;
+      --surface: #0f1e35;
+      --card: #111f38;
+      --border: rgba(99, 102, 241, 0.18);
+      --accent: #6366f1;
+      --accent2: #818cf8;
+      --green: #22c55e;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- TOP NAV ---- */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 28px;
+      background: rgba(15, 30, 53, 0.8);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      font-size: 1.2rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #818cf8, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-user {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .btn-logout {
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-logout:hover {
+      background: rgba(248, 113, 113, 0.22);
+    }
+
+    /* ---- MAIN ---- */
+    main {
+      flex: 1;
+      padding: 48px 24px;
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .greeting {
+      margin-bottom: 40px;
+    }
+
+    .greeting h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .greeting h1 span {
+      background: linear-gradient(90deg, #818cf8, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .greeting p {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    /* ---- CARDS GRID ---- */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .nav-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 28px;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nav-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--card-glow, rgba(99, 102, 241, 0));
+      transition: background 0.3s;
+      pointer-events: none;
+    }
+
+    .nav-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+      border-color: var(--card-accent, var(--accent));
+    }
+
+    .nav-card:hover::before {
+      background: var(--card-glow-hover);
+    }
+
+    /* card variants */
+    .card-transaksi {
+      --card-accent: #6366f1;
+      --card-glow-hover: rgba(99, 102, 241, 0.07);
+    }
+
+    .card-kategori {
+      --card-accent: #34d399;
+      --card-glow-hover: rgba(52, 211, 153, 0.07);
+    }
+
+    .card-ringkasan {
+      --card-accent: #f59e0b;
+      --card-glow-hover: rgba(245, 158, 11, 0.07);
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+    }
+
+    .card-transaksi .card-icon {
+      background: rgba(99, 102, 241, 0.15);
+    }
+
+    .card-kategori .card-icon {
+      background: rgba(52, 211, 153, 0.15);
+    }
+
+    .card-ringkasan .card-icon {
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .card-transaksi .card-title {
+      color: #818cf8;
+    }
+
+    .card-kategori .card-title {
+      color: #34d399;
+    }
+
+    .card-ringkasan .card-title {
+      color: #fbbf24;
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .card-arrow {
+      margin-top: auto;
+      font-size: 1.1rem;
+      opacity: 0.5;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .nav-card:hover .card-arrow {
+      transform: translateX(5px);
+      opacity: 1;
+    }
+
+    /* ---- AUTH GATE ---- */
+    #auth-gate {
+      display: none;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+      padding: 40px;
+    }
+
+    #auth-gate h2 {
+      font-size: 1.5rem;
+    }
+
+    #auth-gate p {
+      color: var(--muted);
+    }
+
+    .btn-login {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .btn-login:hover {
+      background: #5254d4;
+      transform: translateY(-2px);
+    }
+
+    /* ---- FOOTER ---- */
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ---- ANIMATIONS ---- */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .greeting {
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .nav-card:nth-child(1) {
+      animation: fadeUp 0.5s 0.1s ease both;
+    }
+
+    .nav-card:nth-child(2) {
+      animation: fadeUp 0.5s 0.2s ease both;
+    }
+
+    .nav-card:nth-child(3) {
+      animation: fadeUp 0.5s 0.3s ease both;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-brand">💰 Money Tracker</div>
+    <div class="nav-right">
+      <span class="nav-user" id="navEmail"></span>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <!-- APP -->
+  <main id="main-content">
+    <div class="greeting">
+      <h1>Halo, <span id="greetName">Pengguna</span> 👋</h1>
+      <p>Apa yang ingin kamu kelola hari ini?</p>
+    </div>
+
+    <div class="cards-grid">
+
+      <!-- Transaksi -->
+      <a href="transaksi.html" class="nav-card card-transaksi">
+        <div class="card-icon">💳</div>
+        <div>
+          <div class="card-title">Tambah Transaksi</div>
+          <div class="card-desc">Catat pemasukan dan pengeluaran harian kamu dengan mudah dan cepat.</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <!-- Kategori -->
+      <a href="kategori.html" class="nav-card card-kategori">
+        <div class="card-icon">📂</div>
+        <div>
+          <div class="card-title">Kelola Kategori</div>
+          <div class="card-desc">Tambah atau hapus kategori transaksi agar pengelolaanmu makin teratur.</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <!-- Ringkasan -->
+      <a href="ringkasan.html" class="nav-card card-ringkasan">
+        <div class="card-icon">📊</div>
+        <div>
+          <div class="card-title">Ringkasan</div>
+          <div class="card-desc">Lihat laporan keuangan bulanan dan grafik pengeluaran vs pemasukan.</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+    </div>
+  </main>
+
+  <!-- AUTH GATE (jika belum login) -->
+  <div id="auth-gate"
+    style="display:none; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; padding:40px;">
+    <div style="font-size:3rem;">🔒</div>
+    <h2>Kamu belum login</h2>
+    <p style="color:#94a3b8">Silakan login terlebih dahulu untuk mengakses dashboard.</p>
+    <button class="btn-login" onclick="window.location.href='login.html'">Pergi ke Login</button>
+  </div>
+
+  <footer>© 2025 Money Tracker · Dibuat dengan ❤️</footer>
+
+  <script>
+    const { createClient } = supabase;
+    const db = createClient(
+      "https://iiubaxgnnpcpunykscsi.supabase.co",
+      "sb_publishable_XNzdhZUTx59LtGOAH3wKzA_CFbPcxfo"
+    );
+
+    (async () => {
+      const { data: { session } } = await db.auth.getSession();
+
+      if (!session) {
+        // Belum login — tampilkan pesan, sembunyikan konten
+        document.getElementById('main-content').style.display = 'none';
+        document.querySelector('nav').style.display = 'none';
+        document.getElementById('auth-gate').style.display = 'flex';
+        return;
+      }
+
+      const user = session.user;
+      const emailName = user.email.split('@')[0];
+
+      // Tampilkan nama/email di navbar dan greeting
+      document.getElementById('navEmail').textContent = user.email;
+      document.getElementById('greetName').textContent = emailName;
+    })();
+
+    async function logout() {
+      await db.auth.signOut();
+      window.location.href = 'index.html';
+    }
+  </script>
+
+</body>
+
+</html>

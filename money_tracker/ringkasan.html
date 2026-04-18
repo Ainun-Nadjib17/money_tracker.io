@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ringkasan – Money Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:    #080e1a;
+      --card:  #111f38;
+      --card2: #0d1a2e;
+      --border:rgba(99,102,241,0.15);
+      --accent:#6366f1;
+      --text:  #e2e8f0;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red:   #f87171;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(13,26,46,0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(99,102,241,0.1);
+      color: #818cf8;
+      border: 1px solid rgba(99,102,241,0.2);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .btn-back:hover { background: rgba(99,102,241,0.2); }
+    .nav-title { font-size: 1rem; font-weight: 600; }
+    .btn-logout {
+      background: rgba(248,113,113,0.1);
+      color: var(--red);
+      border: 1px solid rgba(248,113,113,0.2);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-logout:hover { background: rgba(248,113,113,0.2); }
+
+    /* ── MAIN ── */
+    main {
+      flex: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 36px 20px 60px;
+      width: 100%;
+    }
+
+    /* ── STAT CARDS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 520px) { .stats-grid { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      animation: fadeUp 0.4s ease both;
+    }
+    .stat-card:nth-child(1) { animation-delay: 0.0s; border-color: rgba(99,102,241,0.25); }
+    .stat-card:nth-child(2) { animation-delay: 0.1s; border-color: rgba(34,197,94,0.25); }
+    .stat-card:nth-child(3) { animation-delay: 0.2s; border-color: rgba(248,113,113,0.25); }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .stat-card:nth-child(1) .stat-value { color: #818cf8; }
+    .stat-card:nth-child(2) .stat-value { color: var(--green); }
+    .stat-card:nth-child(3) .stat-value { color: var(--red); }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      animation: fadeUp 0.4s 0.3s ease both;
+    }
+    .filter-bar select {
+      padding: 8px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .filter-bar select:focus { border-color: var(--accent); }
+    .filter-bar select option { background: var(--card2); }
+    .filter-label { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+
+    /* ── CHART ── */
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.4s 0.35s ease both;
+    }
+    .chart-card h3 {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .chart-wrap { position: relative; height: 220px; }
+
+    /* ── LIST ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      animation: fadeUp 0.4s 0.4s ease both;
+    }
+    .section-header h3 {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .tx-count {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    #txList { display: flex; flex-direction: column; gap: 8px; }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px 18px;
+      transition: border-color 0.2s, transform 0.15s;
+      animation: fadeUp 0.3s ease both;
+    }
+    .tx-item:hover { border-color: rgba(99,102,241,0.3); transform: translateX(3px); }
+
+    .tx-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .tx-dot.income { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.5); }
+    .tx-dot.expense { background: var(--red); box-shadow: 0 0 8px rgba(248,113,113,0.5); }
+
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tx-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tx-right { text-align: right; flex-shrink: 0; }
+    .tx-amount {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .tx-amount.income { color: var(--green); }
+    .tx-amount.expense { color: var(--red); }
+    .btn-del {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      transition: color 0.2s, background 0.2s;
+      margin-top: 4px;
+      display: block;
+      margin-left: auto;
+    }
+    .btn-del:hover { color: var(--red); background: rgba(248,113,113,0.1); }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 14px; }
+    .empty-state p { font-size: 0.9rem; line-height: 1.6; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="dashboard.html" class="btn-back">← Dashboard</a>
+    <span class="nav-title">📊 Ringkasan Keuangan</span>
+  </div>
+  <button class="btn-logout" onclick="logout()">Logout</button>
+</nav>
+
+<main>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Saldo</div>
+      <div class="stat-value" id="statSaldo">Rp 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Pemasukan</div>
+      <div class="stat-value" id="statIncome">Rp 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Pengeluaran</div>
+      <div class="stat-value" id="statExpense">Rp 0</div>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-bar">
+    <span class="filter-label">Filter:</span>
+    <select id="filterType" onchange="applyFilter()">
+      <option value="all">Semua Jenis</option>
+      <option value="income">Pemasukan</option>
+      <option value="expense">Pengeluaran</option>
+    </select>
+    <select id="filterMonth" onchange="applyFilter()">
+      <option value="all">Semua Bulan</option>
+    </select>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-card">
+    <h3>📈 Grafik Bulanan</h3>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Transaction List -->
+  <div class="section-header">
+    <h3>Riwayat Transaksi</h3>
+    <span class="tx-count" id="txCount">0 transaksi</span>
+  </div>
+  <div id="txList"></div>
+
+</main>
+
+<script>
+  const { createClient } = supabase;
+  const db = createClient(
+    "https://iiubaxgnnpcpunykscsi.supabase.co",
+    "sb_publishable_XNzdhZUTx59LtGOAH3wKzA_CFbPcxfo"
+  );
+
+  let user = null;
+  let allData = [];
+  let chartInstance = null;
+
+  (async () => {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { window.location.href = 'index.html'; return; }
+    user = session.user;
+    await loadTransactions();
+  })();
+
+  async function loadTransactions() {
+    const { data, error } = await db
+      .from('transactions')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('date', { ascending: false });
+
+    if (error || !data) return;
+    allData = data;
+
+    // Populate month filter
+    const months = [...new Set(data.map(t => t.date.slice(0, 7)))].sort().reverse();
+    const sel = document.getElementById('filterMonth');
+    sel.innerHTML = '<option value="all">Semua Bulan</option>';
+    months.forEach(m => {
+      const [y, mo] = m.split('-');
+      const label = new Date(y, mo - 1).toLocaleDateString('id-ID', { year: 'numeric', month: 'long' });
+      sel.innerHTML += `<option value="${m}">${label}</option>`;
+    });
+
+    applyFilter();
+  }
+
+  function applyFilter() {
+    const typeFilter  = document.getElementById('filterType').value;
+    const monthFilter = document.getElementById('filterMonth').value;
+
+    let filtered = allData;
+    if (typeFilter  !== 'all') filtered = filtered.filter(t => t.type === typeFilter);
+    if (monthFilter !== 'all') filtered = filtered.filter(t => t.date.startsWith(monthFilter));
+
+    renderStats(filtered);
+    renderChart(filtered);
+    renderList(filtered);
+  }
+
+  function fmt(n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }
+
+  function renderStats(data) {
+    const income  = data.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+    const expense = data.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+    document.getElementById('statIncome').textContent  = fmt(income);
+    document.getElementById('statExpense').textContent = fmt(expense);
+    document.getElementById('statSaldo').textContent   = fmt(income - expense);
+  }
+
+  function renderChart(data) {
+    const monthly = {};
+    data.forEach(t => {
+      const m = t.date.slice(0, 7);
+      if (!monthly[m]) monthly[m] = { income: 0, expense: 0 };
+      if (t.type === 'income')  monthly[m].income  += Number(t.amount);
+      if (t.type === 'expense') monthly[m].expense += Number(t.amount);
+    });
+
+    const labels  = Object.keys(monthly).sort();
+    const incomes  = labels.map(m => monthly[m].income);
+    const expenses = labels.map(m => monthly[m].expense);
+
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(document.getElementById('chart'), {
+      type: 'bar',
+      data: {
+        labels: labels.map(m => {
+          const [y, mo] = m.split('-');
+          return new Date(y, mo - 1).toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+        }),
+        datasets: [
+          {
+            label: 'Pemasukan',
+            data: incomes,
+            backgroundColor: 'rgba(34,197,94,0.7)',
+            borderRadius: 6,
+          },
+          {
+            label: 'Pengeluaran',
+            data: expenses,
+            backgroundColor: 'rgba(248,113,113,0.7)',
+            borderRadius: 6,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#94a3b8', font: { family: 'Outfit', size: 12 } } }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#94a3b8', font: { family: 'Outfit' } },
+            grid: { color: 'rgba(99,102,241,0.07)' }
+          },
+          y: {
+            ticks: {
+              color: '#94a3b8',
+              font: { family: 'Outfit' },
+              callback: v => 'Rp ' + (v >= 1000000 ? (v/1000000).toFixed(1)+'jt' : v >= 1000 ? (v/1000).toFixed(0)+'rb' : v)
+            },
+            grid: { color: 'rgba(99,102,241,0.07)' }
+          }
+        }
+      }
+    });
+  }
+
+  function renderList(data) {
+    const list = document.getElementById('txList');
+    document.getElementById('txCount').textContent = data.length + ' transaksi';
+
+    if (data.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">📭</div>
+          <p>Tidak ada transaksi yang cocok.<br>Coba ubah filter atau tambah transaksi baru.</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = data.map((t, i) => `
+      <div class="tx-item" style="animation-delay:${i * 0.04}s">
+        <div class="tx-dot ${t.type}"></div>
+        <div class="tx-info">
+          <div class="tx-title">${t.title}</div>
+          <div class="tx-meta">${formatDate(t.date)} · ${t.type === 'income' ? 'Pemasukan' : 'Pengeluaran'}${t.description ? ' · ' + t.description : ''}</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount ${t.type}">${t.type === 'income' ? '+' : '−'} ${fmt(t.amount)}</div>
+          <button class="btn-del" onclick="deleteTx('${t.id}')">Hapus</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function formatDate(dateStr) {
+    return new Date(dateStr + 'T00:00:00').toLocaleDateString('id-ID', {
+      day: 'numeric', month: 'short', year: 'numeric'
+    });
+  }
+
+  async function deleteTx(id) {
+    if (!confirm('Hapus transaksi ini?')) return;
+    await db.from('transactions').delete().eq('id', id);
+    await loadTransactions();
+  }
+
+  async function logout() {
+    await db.auth.signOut();
+    window.location.href = 'index.html';
+  }
+</script>
+
+</body>
+</html>
